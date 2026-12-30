@@ -1,0 +1,124 @@
+openapi: 3.1.0
+info:
+  title: Payments API
+  version: 0.1.0
+  description: |
+    Search service behind the payment grid.
+
+    Each grid column is a query parameter whose value is `operator:value`, for example
+    `accountId=eq:A123` or `valueDate=lt:2026-12-30`. All filters sent must match (AND).
+    Repeat a parameter to build a range: `valueDate=gte:2026-12-01&valueDate=lt:2027-01-01`.
+servers:
+  - url: http://localhost:8080
+security: []
+paths:
+  /api/payments:
+    get:
+      operationId: searchPayments
+      summary: Search payments, with a filter on any column
+      parameters:
+        - name: accountId
+          in: query
+          description: 'Operators: eq, ne, contains (ignores case), in (comma-separated).'
+          schema: { $ref: '#/components/schemas/TextFilter' }
+          example: ['eq:A123']
+        - name: amount
+          in: query
+          description: 'Operators: eq, ne, lt, lte, gt, gte.'
+          schema: { $ref: '#/components/schemas/RangeFilter' }
+          example: ['gte:1000']
+        - name: valueDate
+          in: query
+          description: 'Operators: eq, ne, lt, lte, gt, gte. Dates are 2026-12-30 or 20261230.'
+          schema: { $ref: '#/components/schemas/RangeFilter' }
+          example: ['lt:2026-12-30']
+        - name: createdAt
+          in: query
+          description: >-
+            Operators: eq, ne, lt, lte, gt, gte. ISO date-time with a zone. Prefer Z (UTC),
+            because a + in an offset must be URL-encoded as %2B.
+          schema: { $ref: '#/components/schemas/RangeFilter' }
+          example: ['gte:2026-12-01T00:00:00Z']
+        - name: paymentSource
+          in: query
+          description: 'Operators: eq, ne, contains (ignores case), in.'
+          schema: { $ref: '#/components/schemas/TextFilter' }
+          example: ['in:SWIFT,API']
+        - name: debitMop
+          in: query
+          description: 'Operators: eq, ne, contains (ignores case), in.'
+          schema: { $ref: '#/components/schemas/TextFilter' }
+          example: ['eq:SEPA']
+        - name: creditMop
+          in: query
+          description: 'Operators: eq, ne, contains (ignores case), in.'
+          schema: { $ref: '#/components/schemas/TextFilter' }
+          example: ['eq:BOOK']
+        - name: direction
+          in: query
+          description: 'Operators: eq, ne, in. Values: INCOMING, OUTGOING.'
+          schema:
+            type: array
+            items: { type: string, pattern: '^(eq|ne|in):.+$' }
+          example: ['eq:INCOMING']
+        - name: sort
+          in: query
+          description: Any grid column, then asc or desc.
+          schema: { type: string, default: 'createdAt,desc' }
+          example: amount,desc
+        - name: page
+          in: query
+          description: Page number, starting at 0.
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 20 }
+      responses:
+        '200':
+          description: One page of matching payments
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaymentPage' }
+        '400':
+          description: A filter, sort or page value was not understood; `detail` says which and why
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+components:
+  schemas:
+    TextFilter:
+      type: array
+      items: { type: string, pattern: '^(eq|ne|contains|in):.+$' }
+    RangeFilter:
+      type: array
+      items: { type: string, pattern: '^(eq|ne|lt|lte|gt|gte):.+$' }
+    Payment:
+      type: object
+      required: [id, accountId, amount, valueDate, createdAt, paymentSource, debitMop, creditMop, direction]
+      properties:
+        id: { type: integer, format: int64, description: Unique row key. Not a grid column. }
+        accountId: { type: string, examples: [A123] }
+        amount: { type: number, examples: [1500.5] }
+        valueDate: { type: string, format: date, examples: ['2026-12-30'] }
+        createdAt: { type: string, format: date-time, examples: ['2026-12-30T10:15:00Z'] }
+        paymentSource: { type: string, examples: [SWIFT] }
+        debitMop: { type: string, description: Method of payment on the debit side, examples: [SEPA] }
+        creditMop: { type: string, description: Method of payment on the credit side, examples: [BOOK] }
+        direction: { type: string, enum: [INCOMING, OUTGOING] }
+    PaymentPage:
+      type: object
+      required: [items, page, size, totalItems, totalPages]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Payment' }
+        page: { type: integer }
+        size: { type: integer }
+        totalItems: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    Problem:
+      type: object
+      properties:
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
