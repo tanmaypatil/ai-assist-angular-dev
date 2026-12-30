@@ -3,6 +3,7 @@ AI assisted UI only to learn UI design , backend auto generated .
 
 - `contract/openapi.yaml`: the API the UI and backend agree on
 - `backend/`: Node.js payment search service (generated)
+- `postman/`: requests to import into Postman
 - `ui/`: bare Angular 22 app (the grid is written by hand)
 
 ## Run
@@ -24,6 +25,9 @@ calls `/api/payments` with no host name.
 
     curl "http://localhost:8080/api/payments?accountId=eq:A123&valueDate=lt:20261230"
     curl "http://localhost:8080/api/payments?amount=gte:1000&direction=eq:INCOMING&sort=amount,desc&size=5"
+
+Or import `postman/payments.postman_collection.json` into Postman. It has a request for each column
+filter, and checks the responses.
 
 | Columns | Operators |
 |---|---|

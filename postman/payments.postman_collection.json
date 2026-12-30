@@ -1,0 +1,668 @@
+{
+  "info": {
+    "name": "Payments API",
+    "description": "Payment search behind the grid. Start the backend first: cd backend, npm install, npm run dev.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "Grid",
+      "item": [
+        {
+          "name": "All payments (first page)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('20 rows of 120', () => { pm.expect(body.items).to.have.length(20); pm.expect(body.totalItems).to.equal(120); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Second page, 10 rows",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('page 1 has 10 rows', () => { pm.expect(body.page).to.equal(1); pm.expect(body.items).to.have.length(10); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?page=1&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sort by amount, largest first",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('largest first', () => pm.expect(body.items.every((p, i, all) => i === 0 || all[i - 1].amount >= p.amount)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?sort=amount,desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "amount,desc"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter each column",
+      "item": [
+        {
+          "name": "Account id equals A123",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('all A123', () => pm.expect(body.items.every((p) => p.accountId === 'A123')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?accountId=eq:A123",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "accountId",
+                  "value": "eq:A123"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Account id contains a12",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('all contain A12', () => pm.expect(body.items.every((p) => p.accountId.includes('A12'))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?accountId=contains:a12",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "accountId",
+                  "value": "contains:a12"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Amount at least 1000",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('all 1000 or more', () => pm.expect(body.items.every((p) => p.amount >= 1000)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?amount=gte:1000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "amount",
+                  "value": "gte:1000"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Value date before 20261230",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('all before 2026-12-30', () => pm.expect(body.items.every((p) => p.valueDate < '2026-12-30')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?valueDate=lt:20261230",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "valueDate",
+                  "value": "lt:20261230"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Creation date time from 15 Dec 2026",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('all on or after', () => pm.expect(body.items.every((p) => p.createdAt >= '2026-12-15T00:00:00Z')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?createdAt=gte:2026-12-15T00:00:00Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "createdAt",
+                  "value": "gte:2026-12-15T00:00:00Z"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Payment source is SWIFT or API",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('all SWIFT or API', () => pm.expect(body.items.every((p) => ['SWIFT', 'API'].includes(p.paymentSource))).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?paymentSource=in:SWIFT,API",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "paymentSource",
+                  "value": "in:SWIFT,API"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Debit MOP equals SEPA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('all SEPA', () => pm.expect(body.items.every((p) => p.debitMop === 'SEPA')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?debitMop=eq:SEPA",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "debitMop",
+                  "value": "eq:SEPA"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Credit MOP is not BOOK",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('none BOOK', () => pm.expect(body.items.every((p) => p.creditMop !== 'BOOK')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?creditMop=ne:BOOK",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "creditMop",
+                  "value": "ne:BOOK"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Direction is incoming",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('all incoming', () => pm.expect(body.items.every((p) => p.direction === 'INCOMING')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?direction=eq:INCOMING",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "direction",
+                  "value": "eq:INCOMING"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Combine filters",
+      "item": [
+        {
+          "name": "A123 with value date before 20261230",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('both match', () => pm.expect(body.items.every((p) => p.accountId === 'A123' && p.valueDate < '2026-12-30')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?accountId=eq:A123&valueDate=lt:20261230",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "accountId",
+                  "value": "eq:A123"
+                },
+                {
+                  "key": "valueDate",
+                  "value": "lt:20261230"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Value date range (same column twice)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('all in range', () => pm.expect(body.items.every((p) => p.valueDate >= '2026-12-10' && p.valueDate < '2026-12-20')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?valueDate=gte:2026-12-10&valueDate=lt:2026-12-20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "valueDate",
+                  "value": "gte:2026-12-10"
+                },
+                {
+                  "key": "valueDate",
+                  "value": "lt:2026-12-20"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Errors",
+      "item": [
+        {
+          "name": "Bad date",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('explains the problem', () => pm.expect(body.detail).to.include('not valid'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?valueDate=lt:tomorrow",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "valueDate",
+                  "value": "lt:tomorrow"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Operator missing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('explains the problem', () => pm.expect(body.detail).to.include('operator:value'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?accountId=A123",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "accountId",
+                  "value": "A123"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unknown column",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test('explains the problem', () => pm.expect(body.detail).to.include('Unknown column'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?colour=eq:red",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "colour",
+                  "value": "eq:red"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
