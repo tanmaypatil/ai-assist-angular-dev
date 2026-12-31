@@ -43,14 +43,17 @@ const DIRECTION = {
 };
 
 const COLUMNS = {
+  paymentId: TEXT,
   accountId: TEXT,
   amount: NUMBER,
+  currency: TEXT,
   valueDate: DATE,
   createdAt: DATE_TIME,
   paymentSource: TEXT,
   debitMop: TEXT,
   creditMop: TEXT,
   direction: DIRECTION,
+  status: TEXT,
 };
 
 const MAX_SIZE = 200;

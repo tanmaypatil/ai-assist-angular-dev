@@ -130,6 +130,78 @@
       "name": "Filter each column",
       "item": [
         {
+          "name": "Payment id equals P0000001",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('one row, P0000001', () => pm.expect(body.items.map((p) => p.paymentId)).to.eql(['P0000001']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?paymentId=eq:P0000001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "paymentId",
+                  "value": "eq:P0000001"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Payment id not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('empty list, not an error', () => { pm.expect(body.items).to.be.empty; pm.expect(body.totalItems).to.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?paymentId=eq:P9999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "paymentId",
+                  "value": "eq:P9999999"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "Account id equals A123",
           "event": [
             {
@@ -457,6 +529,80 @@
                 {
                   "key": "direction",
                   "value": "eq:INCOMING"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Currency is USD",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('all USD', () => pm.expect(body.items.every((p) => p.currency === 'USD')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?currency=eq:USD",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "currency",
+                  "value": "eq:USD"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Status is COMPLETE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('all COMPLETE', () => pm.expect(body.items.every((p) => p.status === 'COMPLETE')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?status=eq:COMPLETE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "eq:COMPLETE"
                 }
               ]
             }

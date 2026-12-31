@@ -3,12 +3,12 @@ import { after, before, test } from 'node:test';
 import { createApp } from '../src/app.js';
 
 const payments = [
-  [1, 'A123', 100, '2026-12-28', '2026-12-28T09:00:00Z', 'SWIFT', 'SWIFT', 'BOOK', 'INCOMING'],
-  [2, 'A123', 250.5, '2026-12-30', '2026-12-29T10:00:00Z', 'API', 'BOOK', 'SEPA', 'OUTGOING'],
-  [3, 'A1234', 999.99, '2026-12-29', '2026-12-29T11:00:00Z', 'FILE', 'ACH', 'BOOK', 'INCOMING'],
-  [4, 'B_77', 5000, '2026-12-31', '2026-12-30T12:00:00Z', 'BRANCH', 'BOOK', 'ACH', 'OUTGOING'],
-].map(([id, accountId, amount, valueDate, createdAt, paymentSource, debitMop, creditMop, direction]) => ({
-  id, accountId, amount, valueDate, createdAt, paymentSource, debitMop, creditMop, direction,
+  [1, 'A123', 100, '2026-12-28', '2026-12-28T09:00:00Z', 'SWIFT', 'SWIFT', 'BOOK', 'INCOMING', 'P0000001', 'USD', 'COMPLETE'],
+  [2, 'A123', 250.5, '2026-12-30', '2026-12-29T10:00:00Z', 'API', 'BOOK', 'SEPA', 'OUTGOING', 'P0000002', 'EUR', 'PENDING'],
+  [3, 'A1234', 999.99, '2026-12-29', '2026-12-29T11:00:00Z', 'FILE', 'ACH', 'BOOK', 'INCOMING', 'P0000003', 'USD', 'COMPLETE'],
+  [4, 'B_77', 5000, '2026-12-31', '2026-12-30T12:00:00Z', 'BRANCH', 'BOOK', 'ACH', 'OUTGOING', 'P0000004', 'USD', 'REJECTED'],
+].map(([id, accountId, amount, valueDate, createdAt, paymentSource, debitMop, creditMop, direction, paymentId, currency, status]) => ({
+  id, accountId, amount, valueDate, createdAt, paymentSource, debitMop, creditMop, direction, paymentId, currency, status,
 }));
 
 let server;
@@ -25,6 +25,8 @@ async function search(...pairs) {
 }
 
 for (const [column, filter, expected] of [
+  ['paymentId', 'eq:P0000003', [3]],
+  ['paymentId', 'in:P0000001,P0000004', [1, 4]],
   ['accountId', 'eq:A123', [1, 2]],
   ['accountId', 'ne:A123', [3, 4]],
   ['accountId', 'contains:a12', [1, 2, 3]],
@@ -42,6 +44,8 @@ for (const [column, filter, expected] of [
   ['creditMop', 'in:SEPA,ACH', [2, 4]],
   ['direction', 'eq:INCOMING', [1, 3]],
   ['direction', 'eq:outgoing', [2, 4]],
+  ['currency', 'eq:EUR', [2]],
+  ['status', 'eq:COMPLETE', [1, 3]],
 ]) {
   test(`filters ${column}=${filter}`, async () => {
     const { status, body } = await search([column, filter]);
@@ -49,6 +53,12 @@ for (const [column, filter, expected] of [
     assert.deepEqual(body.items.map((p) => p.id).sort(), expected);
   });
 }
+
+test('returns an empty page, not an error, when no payment has the id', async () => {
+  const { status, body } = await search(['paymentId', 'eq:P9999999']);
+  assert.equal(status, 200);
+  assert.deepEqual(body, { items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 });
+});
 
 test('combines filters with AND, including two on one column', async () => {
   const both = await search(['accountId', 'eq:A123'], ['valueDate', 'lt:20261230']);

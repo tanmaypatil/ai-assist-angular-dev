@@ -23,6 +23,7 @@ calls `/api/payments` with no host name.
 
 ## Try the search
 
+    curl "http://localhost:8080/api/payments?paymentId=eq:P0000001"
     curl "http://localhost:8080/api/payments?accountId=eq:A123&valueDate=lt:20261230"
     curl "http://localhost:8080/api/payments?amount=gte:1000&direction=eq:INCOMING&sort=amount,desc&size=5"
 
@@ -31,7 +32,7 @@ filter, and checks the responses.
 
 | Columns | Operators |
 |---|---|
-| accountId, paymentSource, debitMop, creditMop | eq, ne, contains, in |
+| paymentId, accountId, currency, paymentSource, debitMop, creditMop, status | eq, ne, contains, in |
 | amount, valueDate, createdAt | eq, ne, lt, lte, gt, gte |
 | direction | eq, ne, in |
 
