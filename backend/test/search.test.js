@@ -3,12 +3,12 @@ import { after, before, test } from 'node:test';
 import { createApp } from '../src/app.js';
 
 const payments = [
-  [1, 'A123', 100, '2026-12-28', '2026-12-28T09:00:00Z', 'SWIFT', 'SWIFT', 'BOOK', 'INCOMING'],
-  [2, 'A123', 250.5, '2026-12-30', '2026-12-29T10:00:00Z', 'API', 'BOOK', 'SEPA', 'OUTGOING'],
-  [3, 'A1234', 999.99, '2026-12-29', '2026-12-29T11:00:00Z', 'FILE', 'ACH', 'BOOK', 'INCOMING'],
-  [4, 'B_77', 5000, '2026-12-31', '2026-12-30T12:00:00Z', 'BRANCH', 'BOOK', 'ACH', 'OUTGOING'],
-].map(([id, accountId, amount, valueDate, createdAt, paymentSource, debitMop, creditMop, direction]) => ({
-  id, accountId, amount, valueDate, createdAt, paymentSource, debitMop, creditMop, direction,
+  ['P0000001', 'A123', 100, '2026-12-28', '2026-12-28T09:00:00Z', 'CLEARING', 'FED', 'BOOK', 'INCOMING', 'USD', 'COMPLETE'],
+  ['P0000002', 'A123', 250.5, '2026-12-30', '2026-12-29T10:00:00Z', 'FEEDER', 'BOOK', 'SEPA', 'OUTGOING', 'EUR', 'PENDING'],
+  ['P0000003', 'A1234', 999.99, '2026-12-29', '2026-12-29T11:00:00Z', 'CLEARING', 'ACH', 'BOOK', 'INCOMING', 'USD', 'COMPLETE'],
+  ['P0000004', 'B_77', 5000, '2026-12-31', '2026-12-30T12:00:00Z', 'FEEDER', 'BOOK', 'ACH', 'OUTGOING', 'USD', 'REJECTED'],
+].map(([mid, accountId, amount, valueDate, createdAt, paymentSource, debitMop, creditMop, direction, currency, status]) => ({
+  mid, accountId, amount, valueDate, createdAt, paymentSource, debitMop, creditMop, direction, currency, status,
 }));
 
 let server;
@@ -24,7 +24,12 @@ async function search(...pairs) {
   return { status: response.status, type: response.headers.get('content-type'), body: await response.json() };
 }
 
+// P0000003 becomes 3, to keep the expected results short.
+const numbers = (body) => body.items.map((p) => Number(p.mid.slice(1)));
+
 for (const [column, filter, expected] of [
+  ['mid', 'eq:P0000003', [3]],
+  ['mid', 'in:P0000001,P0000004', [1, 4]],
   ['accountId', 'eq:A123', [1, 2]],
   ['accountId', 'ne:A123', [3, 4]],
   ['accountId', 'contains:a12', [1, 2, 3]],
@@ -37,24 +42,32 @@ for (const [column, filter, expected] of [
   ['valueDate', 'gte:2026-12-30', [2, 4]],
   ['createdAt', 'gte:2026-12-29T11:00:00Z', [3, 4]],
   ['createdAt', 'lt:2026-12-29T16:30:00+05:30', [1, 2]],
-  ['paymentSource', 'eq:SWIFT', [1]],
+  ['paymentSource', 'eq:FEEDER', [2, 4]],
   ['debitMop', 'eq:BOOK', [2, 4]],
   ['creditMop', 'in:SEPA,ACH', [2, 4]],
   ['direction', 'eq:INCOMING', [1, 3]],
   ['direction', 'eq:outgoing', [2, 4]],
+  ['currency', 'eq:EUR', [2]],
+  ['status', 'eq:COMPLETE', [1, 3]],
 ]) {
   test(`filters ${column}=${filter}`, async () => {
     const { status, body } = await search([column, filter]);
     assert.equal(status, 200);
-    assert.deepEqual(body.items.map((p) => p.id).sort(), expected);
+    assert.deepEqual(numbers(body).sort(), expected);
   });
 }
 
+test('returns an empty page, not an error, when no payment has the mid', async () => {
+  const { status, body } = await search(['mid', 'eq:P9999999']);
+  assert.equal(status, 200);
+  assert.deepEqual(body, { items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 });
+});
+
 test('combines filters with AND, including two on one column', async () => {
   const both = await search(['accountId', 'eq:A123'], ['valueDate', 'lt:20261230']);
-  assert.deepEqual(both.body.items.map((p) => p.id), [1]);
+  assert.deepEqual(numbers(both.body), [1]);
   const range = await search(['valueDate', 'gte:2026-12-29'], ['valueDate', 'lt:2026-12-31']);
-  assert.deepEqual(range.body.items.map((p) => p.id), [3, 2]);
+  assert.deepEqual(numbers(range.body), [3, 2]);
 });
 
 test('returns every grid column', async () => {
@@ -66,7 +79,7 @@ test('sorts and pages', async () => {
   const { body } = await search(['sort', 'amount,desc'], ['size', '3'], ['page', '1']);
   assert.deepEqual(body, { items: [payments[0]], page: 1, size: 3, totalItems: 4, totalPages: 2 });
   const byDefault = await search();
-  assert.deepEqual(byDefault.body.items.map((p) => p.id), [4, 3, 2, 1]);
+  assert.deepEqual(numbers(byDefault.body), [4, 3, 2, 1]);
 });
 
 for (const [name, value, message] of [

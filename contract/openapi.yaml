@@ -17,6 +17,13 @@ paths:
       operationId: searchPayments
       summary: Search payments, with a filter on any column
       parameters:
+        - name: mid
+          in: query
+          description: >-
+            Payment id. Operators: eq, ne, contains (ignores case), in. eq is case-sensitive.
+            A mid that no payment has gives 200 with an empty `items`, not an error.
+          schema: { $ref: '#/components/schemas/TextFilter' }
+          example: ['eq:P0000001']
         - name: accountId
           in: query
           description: 'Operators: eq, ne, contains (ignores case), in (comma-separated).'
@@ -27,6 +34,11 @@ paths:
           description: 'Operators: eq, ne, lt, lte, gt, gte.'
           schema: { $ref: '#/components/schemas/RangeFilter' }
           example: ['gte:1000']
+        - name: currency
+          in: query
+          description: 'Operators: eq, ne, contains (ignores case), in.'
+          schema: { $ref: '#/components/schemas/TextFilter' }
+          example: ['eq:USD']
         - name: valueDate
           in: query
           description: 'Operators: eq, ne, lt, lte, gt, gte. Dates are 2026-12-30 or 20261230.'
@@ -43,7 +55,7 @@ paths:
           in: query
           description: 'Operators: eq, ne, contains (ignores case), in.'
           schema: { $ref: '#/components/schemas/TextFilter' }
-          example: ['in:SWIFT,API']
+          example: ['eq:FEEDER']
         - name: debitMop
           in: query
           description: 'Operators: eq, ne, contains (ignores case), in.'
@@ -61,6 +73,11 @@ paths:
             type: array
             items: { type: string, pattern: '^(eq|ne|in):.+$' }
           example: ['eq:INCOMING']
+        - name: status
+          in: query
+          description: 'Operators: eq, ne, contains (ignores case), in.'
+          schema: { $ref: '#/components/schemas/TextFilter' }
+          example: ['eq:COMPLETE']
         - name: sort
           in: query
           description: Any grid column, then asc or desc.
@@ -94,17 +111,19 @@ components:
       items: { type: string, pattern: '^(eq|ne|lt|lte|gt|gte):.+$' }
     Payment:
       type: object
-      required: [id, accountId, amount, valueDate, createdAt, paymentSource, debitMop, creditMop, direction]
+      required: [mid, accountId, amount, currency, valueDate, createdAt, paymentSource, debitMop, creditMop, direction, status]
       properties:
-        id: { type: integer, format: int64, description: Unique row key. Not a grid column. }
+        mid: { type: string, minLength: 8, maxLength: 8, description: Payment id. Unique and always 8 characters, examples: [P0000001] }
         accountId: { type: string, examples: [A123] }
         amount: { type: number, examples: [1500.5] }
+        currency: { type: string, description: ISO 4217 code, examples: [USD] }
         valueDate: { type: string, format: date, examples: ['2026-12-30'] }
         createdAt: { type: string, format: date-time, examples: ['2026-12-30T10:15:00Z'] }
-        paymentSource: { type: string, examples: [SWIFT] }
+        paymentSource: { type: string, examples: [FEEDER, CLEARING] }
         debitMop: { type: string, description: Method of payment on the debit side, examples: [SEPA] }
         creditMop: { type: string, description: Method of payment on the credit side, examples: [BOOK] }
         direction: { type: string, enum: [INCOMING, OUTGOING] }
+        status: { type: string, examples: [COMPLETE, PENDING, REJECTED] }
     PaymentPage:
       type: object
       required: [items, page, size, totalItems, totalPages]

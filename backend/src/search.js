@@ -43,14 +43,17 @@ const DIRECTION = {
 };
 
 const COLUMNS = {
+  mid: TEXT,
   accountId: TEXT,
   amount: NUMBER,
+  currency: TEXT,
   valueDate: DATE,
   createdAt: DATE_TIME,
   paymentSource: TEXT,
   debitMop: TEXT,
   creditMop: TEXT,
   direction: DIRECTION,
+  status: TEXT,
 };
 
 const MAX_SIZE = 200;
@@ -110,8 +113,9 @@ function parseSort(sort) {
   const sign = direction === 'asc' ? 1 : -1;
   return (a, b) => {
     const [x, y] = [cell(a, name), cell(b, name)];
-    // The id breaks ties, so rows keep the same order from page to page.
-    return x < y ? -sign : x > y ? sign : a.id - b.id;
+    // The mid breaks ties, so rows keep the same order from page to page.
+    if (x !== y) return x < y ? -sign : sign;
+    return a.mid < b.mid ? -1 : 1;
   };
 }
 

@@ -130,6 +130,78 @@
       "name": "Filter each column",
       "item": [
         {
+          "name": "Mid equals P0000001",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('one row, P0000001', () => pm.expect(body.items.map((p) => p.mid)).to.eql(['P0000001']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?mid=eq:P0000001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "mid",
+                  "value": "eq:P0000001"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mid not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('empty list, not an error', () => { pm.expect(body.items).to.be.empty; pm.expect(body.totalItems).to.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?mid=eq:P9999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "mid",
+                  "value": "eq:P9999999"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "Account id equals A123",
           "event": [
             {
@@ -315,7 +387,7 @@
           }
         },
         {
-          "name": "Payment source is SWIFT or API",
+          "name": "Payment source is FEEDER",
           "event": [
             {
               "listen": "test",
@@ -325,7 +397,7 @@
                   "pm.test('status is 200', () => pm.response.to.have.status(200));",
                   "const body = pm.response.json();",
                   "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
-                  "pm.test('all SWIFT or API', () => pm.expect(body.items.every((p) => ['SWIFT', 'API'].includes(p.paymentSource))).to.be.true);"
+                  "pm.test('all FEEDER', () => pm.expect(body.items.every((p) => p.paymentSource === 'FEEDER')).to.be.true);"
                 ]
               }
             }
@@ -334,7 +406,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/payments?paymentSource=in:SWIFT,API",
+              "raw": "{{baseUrl}}/api/payments?paymentSource=eq:FEEDER",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -345,7 +417,7 @@
               "query": [
                 {
                   "key": "paymentSource",
-                  "value": "in:SWIFT,API"
+                  "value": "eq:FEEDER"
                 }
               ]
             }
@@ -457,6 +529,80 @@
                 {
                   "key": "direction",
                   "value": "eq:INCOMING"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Currency is USD",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('all USD', () => pm.expect(body.items.every((p) => p.currency === 'USD')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?currency=eq:USD",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "currency",
+                  "value": "eq:USD"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Status is COMPLETE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('returns at least one row', () => pm.expect(body.items).to.not.be.empty);",
+                  "pm.test('all COMPLETE', () => pm.expect(body.items.every((p) => p.status === 'COMPLETE')).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?status=eq:COMPLETE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "eq:COMPLETE"
                 }
               ]
             }
