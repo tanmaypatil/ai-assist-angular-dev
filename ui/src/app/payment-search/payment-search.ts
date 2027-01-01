@@ -1,5 +1,5 @@
 import { Component ,ChangeDetectionStrategy} from '@angular/core';
-import { ReactiveFormsModule ,FormGroup, FormControl} from '@angular/forms';
+import { ReactiveFormsModule ,FormGroup, FormControl, Validators} from '@angular/forms';
 
 @Component({
   imports: [ReactiveFormsModule],
@@ -12,7 +12,8 @@ import { ReactiveFormsModule ,FormGroup, FormControl} from '@angular/forms';
 
 export class PaymentSearch  {
 FormGroup = new FormGroup({
-  paymentId: new FormControl(''),
+  paymentId: new FormControl('',[Validators.required,
+    Validators.maxLength(8),Validators.minLength(8)])
 });
 
 onSubmit() {
@@ -21,8 +22,8 @@ onSubmit() {
     alert('Payment ID is required');
     return;
   }
-  if (paymentId && paymentId.length < 8) {
-    alert('Payment ID must be at least 8 characters long');
+  if (!this.FormGroup.valid) {
+    alert('There are validation errors in the form. Please correct them before submitting.');
     return;
   }
   console.log('Searching for payment with ID:', paymentId);
